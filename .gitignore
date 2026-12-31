@@ -1,0 +1,24 @@
+# Exclude large data folders (hosted on Zenodo)
+data/raw/
+data/processed/
+
+# Python / environment artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# LaTeX build artifacts (keep final PDF in paper/)
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db

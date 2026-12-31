@@ -1,0 +1,32 @@
+{
+  "name": "nasa-pcoe-li-ion-battery-cleaned",
+  "title": "Curated, Anomaly-Flagged NASA PCoE Lithium-Ion Battery Aging Dataset (29 Cells, 6 Batches)",
+  "licenses": [
+    {
+      "name": "CC-BY-4.0",
+      "title": "Creative Commons Attribution 4.0"
+    }
+  ],
+  "resources": [
+    {
+      "name": "cells",
+      "path": "data/processed/cells.csv",
+      "format": "csv"
+    },
+    {
+      "name": "cycles_index",
+      "path": "data/processed/cycles_index.parquet",
+      "format": "parquet"
+    },
+    {
+      "name": "timeseries_cc_cv",
+      "path": "data/processed/timeseries_cc_cv.parquet",
+      "format": "parquet"
+    },
+    {
+      "name": "eis_impedance",
+      "path": "data/processed/eis_impedance.parquet",
+      "format": "parquet"
+    }
+  ]
+}

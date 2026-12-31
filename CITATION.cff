@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this curated dataset, please cite both this Zenodo release and the original NASA PCoE dataset (Saha & Goebel, 2007)."
+title: "A Curated, Anomaly-Flagged Multi-Batch Release of the NASA PCoE Lithium-Ion Battery Aging Dataset"
+type: dataset
+doi: 10.5281/zenodo.25827295
+authors:
+  - family-names: Faizy
+    given-names: Syed Furquan
+    affiliation: "Zakir Husain College of Engineering and Technology, Aligarh Muslim University"
+    orcid: "https://orcid.org/0009-0004-6100-8724"
+license: CC-BY-4.0
+keywords:
+  - lithium-ion battery
+  - NASA PCoE
+  - battery aging
+  - electrochemical impedance spectroscopy
+  - data curation
+  - benchmark dataset
+references:
+  - type: dataset
+    authors:
+      - family-names: Saha
+        given-names: Bhaskar
+      - family-names: Goebel
+        given-names: Kai
+    title: "Battery Data Set, NASA Prognostics Data Repository"
+    year: 2007
+    institution:
+      name: "NASA Ames Research Center"

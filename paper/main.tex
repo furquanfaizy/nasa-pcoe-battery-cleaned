@@ -1,0 +1,185 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.65in]{geometry}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+
+\setlist{leftmargin=*,itemsep=1.5pt,topsep=2pt}
+\setlength{\columnsep}{16pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{gray!6},
+  rulecolor=\color{gray!35}
+}
+
+\title{\textbf{A Curated, Anomaly-Flagged Multi-Batch Release of the NASA PCoE Lithium-Ion Battery Aging Dataset}}
+\author{
+  \textbf{Syed Furquan Faizy}\\
+  \small Department of Electronics Engineering, Zakir Husain College of Engineering and Technology (ZHCET)\\
+  \small Aligarh Muslim University (AMU), Aligarh, Uttar Pradesh, India\\
+  \small ORCID: [0009-0004-6100-8724] \quad|\quad \texttt{[furquanfaizy@gmail.com]}
+}
+\date{December 2026 \quad|\quad Zenodo DOI: \texttt{10.5281/zenodo.25827295}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The NASA Ames Prognostics Center of Excellence (PCoE) lithium-ion battery aging dataset is a foundational benchmark for battery degradation research. However, existing community CSV conversions flatten nested MATLAB structures without documenting raw data anomalies, deterministic charge--discharge--impedance pairing, or file-level provenance, causing inconsistent cycle counts across studies. We present a standalone, FAIR-compliant curation covering \textbf{29 available cells across all 6 experimental batches} ($4\,^\circ\mathrm{C}$, $24\,^\circ\mathrm{C}$, and $43\,^\circ\mathrm{C}$; 6,616 raw records; 6,274,388 charge/discharge time-series samples; 85,536 impedance sweep points). Rather than silently dropping anomalous records, our pipeline preserves 100\% of raw entries in a unified four-table Parquet/CSV schema with explicit boolean quality flags and a deterministic \texttt{quality\_tier} label.
+\end{abstract}
+
+\section{Background \& Scope}
+Since its release by Saha and Goebel~\cite{saha2007battery,saha2009prognostics}, the NASA Ames PCoE 18650 $\mathrm{LiCoO}_2$ dataset has served as a standard benchmark for battery prognostics. Despite its ubiquity, the raw MATLAB (\texttt{.mat}) distribution poses three practical hurdles:
+\begin{enumerate}
+  \item \textbf{Silent preprocessing inconsistencies:} Raw files contain unpaired charges/discharges, zero-CC or truncated top-up charges, empty/NaN arrays, zero-capacity discharges, and interleaved Electrochemical Impedance Spectroscopy (EIS) rests that trigger capacity regeneration. Because community CSVs (e.g., Kaggle mirrors) omit quality flags, researchers routinely apply ad-hoc filters and report different usable cycle counts (e.g., 165 vs.\ 168 on \texttt{B0005}).
+  \item \textbf{Fragmented batch coverage:} Most derived releases unpack only the four canonical $24\,^\circ\mathrm{C}$ cells (\texttt{B0005}--\texttt{B0007}, \texttt{B0018}), omitting the $4\,^\circ\mathrm{C}$ and $43\,^\circ\mathrm{C}$ batches (\texttt{B0025}--\texttt{B0056}).
+  \item \textbf{Missing FAIR metadata:} Ad-hoc mirrors lack SHA-256 provenance, Frictionless Data schemas (\texttt{datapackage.json}), and automated conservation tests~\cite{wilkinson2016fair}.
+\end{enumerate}
+
+\subsection{Exact 29-Cell / 6-Batch Scope}
+The original NASA PCoE archive defines 34 cell IDs across 6 experimental batches (Table~\ref{tab:batches}). Five cells (\texttt{B0042}--\texttt{B0044} in Batch~3; \texttt{B0050}, \texttt{B0052} in Batch~5) are unavailable in the public mirror and are documented rather than imputed. All 29 available \texttt{.mat} files are audited and unified; \texttt{B0005}--\texttt{B0018} were verified byte-for-byte via SHA-256 against local reference copies.
+
+\begin{table}[h]
+\centering
+\caption{Exact 29-cell / 6-batch scope and cycle counts. Usable pairs = $(4{,}375 + 211)/2 = 2{,}293$ charge--discharge pairs.}
+\label{tab:batches}
+\scriptsize
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+\textbf{Batch} & \textbf{Cells Included} & \textbf{$T$ ($^\circ$C)} & \textbf{Raw} & \textbf{Pairs} \\
+\midrule
+Batch 1 & \texttt{B0005--07}, \texttt{B0018} (4) & 24 & 2,167 & 628 \\
+Batch 2 & \texttt{B0025--28} (4) & 24 & 320 & 112 \\
+Batch 3 & \texttt{B0029--34}, \texttt{36}, \texttt{38--41} (11) & 4, 24, 43--44 & 2,375 & 894 \\
+Batch 4 & \texttt{B0045--48} (4) & 4 & 736 & 260 \\
+Batch 5 & \texttt{B0049}, \texttt{B0051} (2) & 4 & 124 & 42 \\
+Batch 6 & \texttt{B0053--56} (4) & 4 & 894 & 357 \\
+\midrule
+\textbf{Total} & \textbf{29 cells (5 missing)} & \textbf{4--44} & \textbf{6,616} & \textbf{2,293} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig2_anomaly_breakdown.pdf}
+  \caption{Total flagged raw records identified by the automated audit across all 29 NASA PCoE cells (6,616 total raw records).}
+  \label{fig:anomalies}
+\end{figure}
+
+\section{Audit, Cleaning \& Pairing}
+All processing is implemented in four procedural Python scripts (\texttt{01\_download\_raw.py}--\texttt{04\_validate\_and\_plot.py}) using \texttt{scipy}, \texttt{numpy}, \texttt{pandas}, and \texttt{pyarrow}.
+
+\subsection{Raw Audit \& Non-Exclusive Flags}
+Every raw \texttt{cycle} struct across all 29 \texttt{.mat} files is inspected without dropping any record (Figure~\ref{fig:anomalies}). Non-exclusive flags are assigned when any of the following conditions hold:
+\begin{itemize}
+  \item \texttt{unpaired\_charge} / \texttt{unpaired\_discharge} (42 / 24): A charge with no subsequent discharge, or a discharge with no preceding charge.
+  \item \texttt{consecutive\_same\_type} (11): Back-to-back charges or discharges.
+  \item \texttt{zero\_cc} / \texttt{short\_cc} (3 / 70): Charge cycles with $0$ or $<30$ constant-current samples ($I > 1.0\,\mathrm{A}$), or duration $<600\,\mathrm{s}$.
+  \item \texttt{topup\_charge} (45): Charge starting at $V_{\min} > 3.90\,\mathrm{V}$ (partial top-up rather than full cycle).
+  \item \texttt{short\_discharge} / \texttt{zero\_or\_neg\_capacity} (8 / 15): Discharge $<20$ samples, $<120\,\mathrm{s}$, or reported capacity $\le 0\,\mathrm{Ah}$.
+  \item \texttt{empty\_or\_nan} (17): Missing/empty arrays or \texttt{NaN} values in voltage, current, temperature, capacity, or EIS parameters.
+  \item \texttt{capacity\_regeneration\_jump} (230): Discharge capacity rebound $>0.02\,\mathrm{Ah}$ relative to the preceding discharge.
+\end{itemize}
+
+\subsection{Rule Precedence \& Quality Tiers}
+Because a single record can carry multiple non-exclusive flags, \texttt{quality\_tier} is resolved deterministically in strict priority order:
+\begin{enumerate}
+  \item \textbf{Impedance sweeps:} \texttt{excluded\_anomaly} if \texttt{empty\_or\_nan} is set; otherwise \texttt{impedance\_reference} (1,782 records).
+  \item \textbf{Fatal defects (paired propagation):} \texttt{excluded\_anomaly} (248 records) if the record \emph{or its paired partner} carries any fatal flag (\texttt{empty\_or\_nan}, \texttt{nonmonotonic\_time}, \texttt{unpaired\_charge}, \texttt{unpaired\_discharge}, \texttt{zero\_cc}, \texttt{short\_cc}, \texttt{topup\_charge}, \texttt{short\_discharge}, \texttt{zero\_or\_neg\_capacity}).
+  \item \textbf{Usable with caveats:} \texttt{flagged\_usable} (211 records) if no fatal flag is present on the pair, but \texttt{capacity\_regeneration\_jump} or \texttt{consecutive\_same\_type} is set.
+  \item \textbf{Clean:} \texttt{clean\_paired} (4,375 records) when no flags apply to either member of the pair.
+\end{enumerate}
+
+\subsection{Pairing, EIS Alignment \& Sensitivity}
+Each valid \texttt{charge} is paired with the immediately following \texttt{discharge} via \texttt{paired\_cycle\_id}, and linked to the most recent valid EIS sweep via \texttt{preceding\_eis\_raw\_idx} (index-ordered, without assuming fixed EIS intervals). Within each charge/discharge time-series, \texttt{charge\_ah} is computed by trapezoidal integration of $|I(t)|$, and samples are labeled \texttt{CC} ($I > 1.0\,\mathrm{A}$), \texttt{CV} ($I \le 1.0\,\mathrm{A}$ during charge), or \texttt{discharge}. For capacity regeneration, the default $>0.02\,\mathrm{Ah}$ threshold (230 events) balances sensitivity against measurement noise; tightening to $>0.01\,\mathrm{Ah}$ flags 354 events and relaxing to $>0.05\,\mathrm{Ah}$ flags 96 events.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.90\textwidth]{figures/fig1_capacity_fade.pdf}
+  \caption{Usable paired discharge capacity trajectories across all 29 cells grouped by ambient temperature ($4\,^\circ\mathrm{C}$, $24\,^\circ\mathrm{C}$, $43\,^\circ\mathrm{C}$).}
+  \label{fig:capacity}
+\end{figure*}
+
+\section{Data Records}
+The Zenodo archive provides four relational tables in \texttt{data/processed/} (Table~\ref{tab:schema}, Figure~\ref{fig:capacity}), plus \texttt{raw\_manifest.json}, \texttt{data/audit/}, \texttt{datapackage.json}, \texttt{CITATION.cff}, and \texttt{checksums.sha256}.
+
+\begin{table}[h]
+\centering
+\caption{Curated tables, row counts, and key join/flag columns.}
+\label{tab:schema}
+\scriptsize
+\begin{tabular}{@{}lrl@{}}
+\toprule
+\textbf{Table} & \textbf{Rows} & \textbf{Key Join, Flag \& Signal Columns} \\
+\midrule
+\texttt{cells.csv} & 29 & \texttt{cell\_id}, \texttt{batch\_id}, \texttt{ambient\_temp\_c}, \texttt{eol\_cycle\_idx} \\
+\texttt{cycles\_index} & 6,616 & \texttt{cell\_id}, \texttt{raw\_idx}, \texttt{paired\_cycle\_id}, \\
+ & & \texttt{preceding\_eis\_raw\_idx}, \texttt{quality\_tier} \\
+\texttt{timeseries\_cc\_cv} & 6,274,388 & \texttt{cell\_id}, \texttt{raw\_idx}, \texttt{paired\_cycle\_id}, \\
+ & & \texttt{time\_s}, \texttt{voltage\_v}, \texttt{current\_a}, \texttt{charge\_ah}, \texttt{phase} \\
+\texttt{eis\_impedance} & 85,536 & \texttt{cell\_id}, \texttt{raw\_idx}, \texttt{freq\_idx}, \texttt{re\_ohm}, \texttt{rct\_ohm} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Technical Validation \& Usage}
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig3_regeneration_example.pdf}
+  \caption{Flagged capacity regeneration jumps ($>0.02\,\mathrm{Ah}$) on cell \texttt{B0005} aligned with raw record indices.}
+  \label{fig:regen}
+\end{figure}
+Running \texttt{04\_validate\_and\_plot.py} verifies: (1) \textbf{100\% record conservation} ($6,616 = 4,375 + 211 + 1,782 + 248$); (2) \textbf{exact time-series row reconciliation}, where the 6,274,388 total samples equal 5,988,057 \texttt{clean\_paired} rows plus 286,331 non-clean rows (67,907 \texttt{flagged\_usable} and 218,424 \texttt{excluded\_anomaly} partial/unpaired records); (3) zero \texttt{NaN}s and strictly monotonic \texttt{time\_s} across all 5,988,057 \texttt{clean\_paired} rows; (4) full foreign-key consistency across all 29 cells; and (5) exact SHA-256 checksum matches. Figure~\ref{fig:regen} illustrates flagged regeneration jumps on \texttt{B0005}.
+
+Researchers can load and filter the dataset in five lines of Python:
+\begin{lstlisting}[language=Python]
+import pandas as pd
+cycles = pd.read_parquet("data/processed/cycles_index.parquet")
+clean = cycles[cycles["quality_tier"] == "clean_paired"]
+ts = pd.read_parquet("data/processed/timeseries_cc_cv.parquet")
+eis = pd.read_parquet("data/processed/eis_impedance.parquet")
+\end{lstlisting}
+
+All results were reproduced with \texttt{Python 3.13}, \texttt{NumPy 2.4.6}, \texttt{SciPy 1.18.0}, \texttt{Pandas 3.0.3}, and \texttt{PyArrow 27.0.0}~\cite{harris2020numpy,virtanen2020scipy,mckinney2010pandas}:
+\begin{lstlisting}[language=bash]
+python scripts/01_download_raw.py && python scripts/02_audit_raw.py && python scripts/03_clean_and_export.py && python scripts/04_validate_and_plot.py
+\end{lstlisting}
+
+\newpage
+\section{Limitations \& Licensing}
+This release is strictly a \textbf{data curation and audit artifact}, not a predictive modeling benchmark; downstream users should define their own train/test splits (e.g., leave-one-cell-out) and explicitly state whether \texttt{flagged\_usable} cycles are retained. Original experimental data are attributed to Saha and Goebel~\cite{saha2007battery} (publicly distributed for research use). Curated tables and documentation are released under \textbf{CC-BY-4.0}; processing scripts are released under the \textbf{MIT License}.
+
+\newpage
+\begin{thebibliography}{9}
+\footnotesize
+\bibitem{saha2007battery}
+B.~Saha and K.~Goebel, ``Battery Data Set,'' NASA Prognostics Data Repository, NASA Ames Research Center, Moffett Field, CA, 2007.
+
+\bibitem{saha2009prognostics}
+B.~Saha, K.~Goebel, S.~Poll, and J.~Christophersen, ``Prognostics methods for battery health monitoring using a Bayesian framework,'' \emph{IEEE Trans.\ Instrum.\ Meas.}, vol.~58, no.~2, pp.~291--296, 2009.
+
+\bibitem{wilkinson2016fair}
+M.~D.~Wilkinson \emph{et al.}, ``The FAIR Guiding Principles for scientific data management and stewardship,'' \emph{Sci.\ Data}, vol.~3, p.~160018, 2016.
+
+\bibitem{harris2020numpy}
+C.~R.~Harris \emph{et al.}, ``Array programming with NumPy,'' \emph{Nature}, vol.~585, pp.~357--362, 2020.
+
+\bibitem{virtanen2020scipy}
+P.~Virtanen \emph{et al.}, ``SciPy 1.0: fundamental algorithms for scientific computing in Python,'' \emph{Nat.\ Methods}, vol.~17, pp.~261--272, 2020.
+
+\bibitem{mckinney2010pandas}
+W.~McKinney, ``Data structures for statistical computing in Python,'' in \emph{Proc.\ 9th Python in Science Conf.}, pp.~56--61, 2010.
+\end{thebibliography}
+
+\end{document}
