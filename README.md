@@ -1,4 +1,6 @@
 # Curated, Anomaly-Flagged NASA PCoE Lithium-Ion Battery Aging Dataset (29 Cells, 6 Batches)
+> **Published Release (`v1.0.0`):** A curated, anomaly-flagged, multi-batch release of the NASA Ames PCoE Lithium-Ion Battery Aging Dataset (29 cells, 6 batches, 6,616 raw records, 100% conservation).  
+> **Zenodo DOI:** [10.5281/zenodo.25827295](https://doi.org/10.5281/zenodo.25827295) | **License:** CC-BY-4.0 (data/docs) · MIT (code)
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25827295.svg)](https://doi.org/10.5281/zenodo.25827295)
 
