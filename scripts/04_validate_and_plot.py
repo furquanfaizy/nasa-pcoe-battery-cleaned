@@ -55,7 +55,7 @@ def run_validation() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataF
     assert not non_mono.any(), "Non-monotonic time_s found in clean_paired time-series!"
 
     # 4. SHA-256 verification
-    for line in (ROOT_DIR / "checksums.sha256").read_text(encoding="utf-8").strip().splitlines():
+    for line in (ROOT_DIR / "checksums.sha256").read_text(encoding="utf-8-sig").strip().splitlines():
         expected_hash, rel_path = line.split("  ", 1)
         actual_hash = sha256_file(ROOT_DIR / rel_path)
         assert actual_hash == expected_hash, f"Checksum mismatch for {rel_path}"
